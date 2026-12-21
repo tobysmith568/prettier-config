@@ -27,7 +27,7 @@
   },
   "peerDependencies": {
     "prettier": "^3.0.0",
-    "typescript": "^6.0.0"
+    "typescript": "^7.0.0"
   },
   "devDependencies": {
     "@license-cop/permissive": "^2.2.1",
