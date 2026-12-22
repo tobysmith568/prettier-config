@@ -14,4 +14,4 @@
 conventionalCommits: false
 
 lockfiles:
-  - ./package-lock.json
+  - ./bun.lock
