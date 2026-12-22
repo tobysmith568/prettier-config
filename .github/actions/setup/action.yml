@@ -1,21 +1,27 @@
 name: Setup
-description: Install Node and the project's dependencies
-
-inputs:
-  registry-url:
-    description: The npm registry URL to configure Node for publishing against
-    required: false
-    default: https://registry.npmjs.org/
+description: Install Node and bun, and install dependencies
 
 runs:
   using: composite
   steps:
-    - name: Setup Node.js
+    - name: Install Node
       uses: actions/setup-node@v7
       with:
-        node-version: 26
-        registry-url: ${{ inputs.registry-url }}
+        node-version-file: .node-version
+
+    - name: Install bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
+
+    - name: Cache bun install cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-bun-
 
     - name: Install dependencies
-      run: npm ci
+      run: bun install --frozen-lockfile
       shell: bash

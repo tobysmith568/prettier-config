@@ -36,10 +36,10 @@ jobs:
 
       # The repo formats itself with its own config, which has to be built first
       - name: Build
-        run: npm run build
+        run: bun run build
 
       - name: Run Prettier
-        run: npx prettier --check .
+        run: bun run format:check
 
   lint:
     name: Lint
@@ -56,7 +56,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Run ESLint
-        run: npx eslint --max-warnings 0 .
+        run: bun run lint
 
   licenses:
     name: Licenses
@@ -73,7 +73,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Check licenses
-        run: npx license-cop
+        run: bun run license-check
 
   build:
     name: Build
@@ -96,10 +96,10 @@ jobs:
           VERSION: ${{ inputs.version }}
 
       - name: Build
-        run: npm run build
+        run: bun run build
 
       - name: Pack
-        run: npm pack
+        run: bun pm pack
 
       - name: Upload package
         uses: actions/upload-artifact@v7
