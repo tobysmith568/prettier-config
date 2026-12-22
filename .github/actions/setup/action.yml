@@ -1,0 +1,21 @@
+name: Setup
+description: Install Node and the project's dependencies
+
+inputs:
+  registry-url:
+    description: The npm registry URL to configure Node for publishing against
+    required: false
+    default: https://registry.npmjs.org/
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 26
+        registry-url: ${{ inputs.registry-url }}
+
+    - name: Install dependencies
+      run: npm ci
+      shell: bash

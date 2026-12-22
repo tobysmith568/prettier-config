@@ -1,0 +1,122 @@
+name: Deployment
+run-name: Deployment for v${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (SemVer, e.g. 1.2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment
+  cancel-in-progress: false
+
+jobs:
+  calculate:
+    name: Calculate npm dist-tag
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    outputs:
+      npm_tag: ${{ steps.npm_tag.outputs.latest-tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set version
+        run: npm version "$VERSION" --git-tag-version false
+        env:
+          VERSION: ${{ inputs.version }}
+
+      - name: Calculate npm tag
+        uses: tobysmith568/npm-publish-latest-tag@v2
+        id: npm_tag
+        with:
+          package-json: ./package.json
+
+  integration:
+    name: Run Integration
+
+    needs:
+      - calculate
+
+    uses: ./.github/workflows/integration.yml
+    with:
+      version: ${{ inputs.version }}
+
+  publish:
+    name: Publish to npm
+
+    needs:
+      - calculate
+      - integration
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org/
+
+      - name: Upgrade npm for trusted publishing
+        run: npm install --global npm@latest
+
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-tarball
+
+      - name: Publish
+        run: npm publish ./*.tgz --access public --provenance --tag "$NPM_TAG"
+        env:
+          NPM_TAG: ${{ needs.calculate.outputs.npm_tag }}
+
+  release:
+    name: Create GitHub Release
+
+    needs:
+      - publish
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-tarball
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ inputs.version }}
+          generate_release_notes: true
+          files: ./*.tgz
+          body: |
+            # Release v${{ inputs.version }}
+
+            Download from [npm](https://www.npmjs.com/package/@tobysmith568/prettier-config/v/${{ inputs.version }}):
+
+            ```sh
+            npm install @tobysmith568/prettier-config@${{ inputs.version }} --save-dev
+            ```
